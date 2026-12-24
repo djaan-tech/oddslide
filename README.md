@@ -1,4 +1,4 @@
-<!-- Pendiente de validar en Cloudinary ![Oddslide](https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/oddslide-ascii.png) -->
+![Oddslide](https://res.cloudinary.com/gljko2zb/image/upload/b_rgb:0d1117,f_jpg,q_auto,w_1200/v1798116738/tech/oddslide/oddslide-ascii.png)
 
 # Oddslide
 
