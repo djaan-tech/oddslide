@@ -2,7 +2,7 @@
 
 # Oddslide
 
-**HTML · CSS · JavaScript · Three.js · WebGL · localStorage**
+**HTML · CSS · JavaScript · Three.js · cannon-es · WebGL · localStorage**
 
 Aplicación web para lanzar un dado y una moneda en 3D y consultar los resultados anteriores. Proyecto original de Daniel Jan y Alex Martinez.
 
@@ -14,7 +14,9 @@ Un lanzamiento tiene que producir un resultado coherente con la orientación fin
 
 ## Solución
 
-Three.js dibuja un cubo con seis texturas y un cilindro con dos caras. Al soltar el objeto, el desplazamiento del puntero aporta parte del impulso. La simulación aplica gravedad, rebotes y amortiguación. Cuando termina, compara las normales de las caras con la vertical para identificar la que ha quedado arriba.
+Three.js dibuja un cubo con seis texturas y un cilindro con dos caras. El dado sigue el gesto y se suelta desde su posición actual. La velocidad y la dirección del tramo final del gesto determinan el impulso y el giro. Si mantienes quieto el puntero antes de soltar, el dado cae por gravedad. También puedes pulsar el botón para obtener un lanzamiento aleatorio.
+
+El motor cannon-es calcula el contacto del cubo con el suelo y los bordes en pasos de 1/180 de segundo. Three.js interpola las posiciones y orientaciones para la frecuencia de cada pantalla. Al detenerse, se compara la normal de cada cara con la vertical para identificar el resultado.
 
 La misma lectura actualiza el texto del resultado y el historial de ese navegador. Si una textura remota no carga, una etiqueta identifica la cara.
 
@@ -24,9 +26,10 @@ Se puede lanzar con el ratón, el dedo o el botón de la escena. El historial co
 
 ## Instalación técnica
 
-Desde la raíz, ejecuta con Python 3:
+Desde la raíz, instala las dependencias con Node.js 22 o superior y sirve los archivos con Python 3.
 
 ```sh
+npm ci
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
@@ -38,7 +41,7 @@ Cada cambio enviado a `main` en GitHub inicia un despliegue de producción en Ve
 
 Vercel ejecuta las pruebas y genera `dist/` con `node build.mjs`. Cada compilación recupera las ocho texturas desde Cloudinary o, si aún faltan, desde la última versión publicada de Oddslide. Si ninguna fuente entrega un PNG válido, la compilación falla antes de sustituir la versión pública. Mantén el dominio actual hasta completar la migración a Cloudinary.
 
-Ejecuta `node --test` con Node.js 22 o superior para comprobar las rutas internas, las referencias a texturas y la conservación del historial. Para verificar la escena, lanza cada objeto, comprueba el resultado en el historial y limpia la tabla.
+Ejecuta `npm test` para comprobar los gestos, los contactos del dado, las trayectorias a distintas frecuencias de pantalla, las rutas, las texturas y el historial.
 
 ## Enlaces
 

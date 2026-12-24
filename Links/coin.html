@@ -30,23 +30,20 @@
     </section>
     <script src="play.js"></script>
 
-    <div id="coin-container"></div>
-    <div id="coin-result" role="status">Resultado: -</div>
+    <div id="coin-result" role="status">Resultado: —</div>
+    <div id="coin-container" class="stage"></div>
 
 <script>
     // Configuración inicial del tamaño
     const container = document.getElementById('coin-container');
-    const width = window.innerWidth;
-    const height = Math.max(300, window.innerHeight - 310);
     
     // Escena, cámara y renderizador
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1000);
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
     camera.position.set(0, 4, 5);
     camera.lookAt(0, -0.5, 0);
     
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(width, height);
     renderer.setClearColor(0xf0f0f0);
     container.appendChild(renderer.domElement);
 
@@ -127,7 +124,7 @@
     const floorPosition = -1.5;
     
     // Límites del área de movimiento de la moneda
-    let boundaryX = Math.max(0.85, (width / height) * 3);
+    let boundaryX;
     const boundaryZ = 1.6;
     
     let isRolling = false;
@@ -173,9 +170,12 @@
     resetCoin();
 
     // El botón y los gestos comparten la misma simulación.
-        bindThrow((forceX, forceY) => {
+        bindThrow(gesture => {
             if (isRolling) return;
+            const forceX = 2 * Math.tanh((gesture?.vx || 0) / 850);
+            const forceY = 2 * Math.tanh((gesture?.vy || 0) / 850);
             isRolling = true;
+            document.getElementById('throw').disabled = true;
             document.getElementById('coin-result').textContent = 'Resultado: —';
             resetCoin();
             velocity.set(
@@ -191,16 +191,18 @@
         });
 
         // Bucle de animación: aplica física, mueve la moneda y actualiza la sombra
-    const clock = new THREE.Clock();
-    function animate() {
+    const deltaTime = 1 / 120;
+    let lastTime = performance.now(), pending = 0;
+    function animate(time) {
         requestAnimationFrame(animate);
-        const deltaTime = Math.min(clock.getDelta(), 0.05);
-
-        if (isRolling) {
-            velocity.add(gravity.clone().multiplyScalar(deltaTime));
-            velocity.multiplyScalar(damping);
-            angularVelocity.multiplyScalar(angularDamping);
-            coin.position.add(velocity.clone().multiplyScalar(deltaTime));
+        pending = isRolling ? pending + Math.max(0, Math.min((time - lastTime) / 1000, 0.25)) : 0;
+        lastTime = time;
+        while (isRolling && pending >= deltaTime) {
+            pending -= deltaTime;
+            velocity.addScaledVector(gravity, deltaTime);
+            velocity.multiplyScalar(damping ** (60 * deltaTime));
+            angularVelocity.multiplyScalar(angularDamping ** (60 * deltaTime));
+            coin.position.addScaledVector(velocity, deltaTime);
             coin.rotation.x += angularVelocity.x * deltaTime;
             coin.rotation.y += angularVelocity.y * deltaTime;
             coin.rotation.z += angularVelocity.z * deltaTime;
@@ -213,6 +215,7 @@
                 angularVelocity.multiplyScalar(0.6);
                 if (velocity.length() < 0.4 && angularVelocity.length() < 0.2) {
                     isRolling = false;
+                    document.getElementById('throw').disabled = false;
                     setCoinFlat();
                 }
             }
@@ -236,17 +239,11 @@
 
         renderer.render(scene, camera);
     }
-    animate();
-
-    // Ajusta la escena y los límites cuando cambia el tamaño de la ventana
-    window.addEventListener('resize', () => {
-        const newWidth = window.innerWidth;
-        const newHeight = Math.max(300, window.innerHeight - 310);
-        camera.aspect = newWidth / newHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(newWidth, newHeight);
-        boundaryX = Math.max(0.85, (newWidth / newHeight) * 3);
+    fitStage(container, camera, renderer, aspect => {
+        boundaryX = Math.max(0.85, aspect * 3);
+        coin.position.x = THREE.MathUtils.clamp(coin.position.x, -boundaryX + .8, boundaryX - .8);
     });
+    requestAnimationFrame(animate);
 
     function saveRollResult(result) {
             saveThrow('coinFlipHistory', result);

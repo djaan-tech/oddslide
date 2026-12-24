@@ -14,13 +14,17 @@ body { margin: 0; font-family: Poppins, sans-serif; color: #172f49; }
 .navbar { display: flex; gap: clamp(.6rem, 3vw, 2rem); }
 .navbar a { font-size: clamp(.79rem, 3vw, 1.1rem); color: #123f61; text-decoration: none; }
 .navbar a:hover { text-decoration: underline; }
-body:has(#throw) { background: #f0f0f0; }
-body:has(#throw) #intro { text-align: center; padding: 1rem; }
-#throw { background: #17557b; color: white; border: 0; cursor: pointer; border-radius: 2rem; padding: .8rem 1.5rem; margin-top: .8rem; font: inherit; }
+body:has(#throw) { background: #f0f0f0; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body:has(#throw) #intro { text-align: center; padding: 1.25rem 1rem 0; }
+body:has(#throw) #intro h1 { margin: 0; }
+body:has(#throw) #intro p { margin: .75rem 0 1rem; }
+#throw { background: #17557b; color: white; border: 0; cursor: pointer; border-radius: 2rem; padding: .8rem 1.5rem; font: inherit; }
 #throw:hover { background: #123f61; }
+#throw:disabled { cursor: default; opacity: .7; }
+.stage { position: relative; flex: 1 0 280px; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 canvas { display: block; cursor: grab; touch-action: none; }
 canvas:active { cursor: grabbing; }
-#coin-result { position: absolute; top: 238px; width: 100%; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
   body::before, body::after { animation: none; }
 }

@@ -1,4 +1,4 @@
-import { cp, mkdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 
 // El alias público sigue apuntando a la última versión correcta durante el build.
@@ -37,4 +37,10 @@ await mkdir('dist/imagenes', {recursive:true});
 for (const path of ['index.html', 'style.css', 'common.css', 'Links']) {
   await cp(path, 'dist/' + path, {recursive:true});
 }
+// Sirve la física desde el mismo dominio, sin exponer node_modules.
+await mkdir('dist/vendor', {recursive:true});
+await cp('node_modules/cannon-es/dist/cannon-es.js', 'dist/vendor/cannon-es.js');
+await cp('node_modules/cannon-es/LICENSE', 'dist/vendor/cannon-es.LICENSE');
+const dice = await readFile('Links/dice.html', 'utf8');
+await writeFile('dist/Links/dice.html', dice.replace('../node_modules/cannon-es/dist/', '../vendor/'));
 await Promise.all(names.map(saveTexture));

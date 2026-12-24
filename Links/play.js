@@ -30,23 +30,70 @@ function loadFace(url, label) {
   return texture;
 }
 
-function bindThrow(launch) {
+// Velocidad de salida en píxeles por segundo. Una pausa antes de soltar
+// anula el impulso incluso si el arrastre anterior fue largo.
+function releaseSpeed(samples) {
+  const end = samples.at(-1);
+  const start = samples[0];
+  const elapsed = Math.max(12, end.t - start.t);
+  return { vx: 1000 * (end.x - start.x) / elapsed, vy: 1000 * (start.y - end.y) / elapsed };
+}
+
+function bindThrow(launch, drag = {}) {
   const canvas = document.querySelector('canvas');
   const button = document.getElementById('throw');
-  const limit = value => Math.max(-2, Math.min(2, value));
-  let start;
-  button.onclick = () => launch(0, 0);
+  let pointer = null;
+  const point = e => ({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+  button.onclick = () => { if (!pointer) launch(null); };
   canvas.onpointerdown = event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    start = { x: event.clientX, y: event.clientY };
+    if (pointer || button.disabled || !event.isPrimary || event.button !== 0) return;
+    const start = point(event);
+    pointer = { id: event.pointerId, start, samples: [start], moved: false };
     canvas.setPointerCapture(event.pointerId);
+    drag.start?.();
   };
-  canvas.onpointercancel = () => { start = null; };
+  function track(event) {
+    const { start, samples } = pointer;
+    const current = point(event);
+    samples.push(current);
+    while (samples.length > 2 && samples[1].t <= current.t - 85) samples.shift();
+    const dx = current.x - start.x;
+    const dy = start.y - current.y;
+    if (Math.hypot(dx, dy) >= 4) pointer.moved = true;
+    if (pointer.moved) drag.move?.(dx, dy);
+  }
+  canvas.onpointermove = event => {
+    if (event.pointerId !== pointer?.id) return;
+    const points = event.getCoalescedEvents?.();
+    if (points?.length) points.forEach(track);
+    else track(event);
+  };
+  canvas.onpointercancel = canvas.onlostpointercapture = event => {
+    if (event.pointerId !== pointer?.id) return;
+    pointer = null;
+    drag.cancel?.();
+  };
   canvas.onpointerup = event => {
-    if (!start || !event.isPrimary) return;
-    launch(limit((event.clientX - start.x) / 50), limit((start.y - event.clientY) / 50));
-    start = null;
+    if (event.pointerId !== pointer?.id) return;
+    track(event);
+    const gesture = pointer.moved ? releaseSpeed(pointer.samples) : null;
+    pointer = null;
+    launch(gesture);
   };
+}
+
+function fitStage(container, camera, renderer, resize) {
+  function fit() {
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    if (!width || !height) return;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+    resize(camera.aspect);
+  }
+  new ResizeObserver(fit).observe(container);
+  fit();
 }
 
 function saveThrow(key, result) {

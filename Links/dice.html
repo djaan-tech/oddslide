@@ -9,6 +9,9 @@
         rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link rel="stylesheet" href="style_dice.css">
+    <script type="importmap">
+        {"imports":{"cannon-es":"../node_modules/cannon-es/dist/cannon-es.js"}}
+    </script>
     <title>Dado · Oddslide</title>
     <link rel="stylesheet" href="../common.css">
 </head>
@@ -31,22 +34,21 @@
     </section>
     <script src="play.js"></script>
 
-    <!-- Div para mostrar el resultado del dado -->
-    <div id="dice-result" role="status">
-        Resultado: -
-    </div>
+    <div id="dice-result" role="status">Resultado: —</div>
+    <div id="dice-container" class="stage"></div>
 
-    <script>
-        // Crea la escena, la cámara y el renderizador para el dado 3D
+    <script type="module">
+        import { createDie, FLOOR } from './dice-physics.mjs';
+
+        const stage = document.getElementById('dice-container');
+        const button = document.getElementById('throw');
+        const status = document.getElementById('dice-result');
         const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / Math.max(300, window.innerHeight - 310), 0.1, 1000);
+        const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
         const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(window.innerWidth, Math.max(300, window.innerHeight - 310));
         renderer.setClearColor(0xf0f0f0);
-        document.body.appendChild(renderer.domElement);
+        stage.appendChild(renderer.domElement);
 
-        // Carga las texturas de las seis caras del dado
-        
         const diceFaces = [
             loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/diceOne.png', '1'),
             loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/diceTwo.png', '2'),
@@ -110,197 +112,67 @@
         });
         const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
         shadow.rotation.x = -Math.PI / 2;
-        shadow.position.y = -2;
+        shadow.position.y = FLOOR;
         scene.add(shadow);
 
-        // Añade luces a la escena
-        const ambientLight = new THREE.AmbientLight(0xFFFFFF, 0.5);
-        scene.add(ambientLight);
-        const directionalLight = new THREE.DirectionalLight(0xFFFFFF, 0.5);
-        directionalLight.position.set(0, 5, 5);
-        scene.add(directionalLight);
-
-        // Variables para la física del dado
-        const velocity = new THREE.Vector3();
-        const angularVelocity = new THREE.Vector3();
-        const gravity = new THREE.Vector3(0, -9.8, 0);
-        const damping = 0.95;
-        const restitution = 0.6;
-        const floorPosition = -2;
-        const boundaryZ = 1.8;
-        let boundaryX = Math.max(0.6, camera.aspect * 3);
-
-        // Función para obtener el número de la cara superior del dado
-        const getDiceFace = () => {
-            const upVector = new THREE.Vector3(0, 1, 0);
-            const diceFacesNormals = [
-                new THREE.Vector3(1, 0, 0),
-                new THREE.Vector3(-1, 0, 0),
-                new THREE.Vector3(0, 1, 0),
-                new THREE.Vector3(0, -1, 0),
-                new THREE.Vector3(0, 0, 1),
-                new THREE.Vector3(0, 0, -1)
-            ];
-
-            let maxDot = -Infinity;
-            let faceIndex = 2;
-
-            diceFacesNormals.forEach((normal, index) => {
-                const worldNormal = normal.clone().applyQuaternion(dice.quaternion).normalize();
-                const dot = worldNormal.dot(upVector);
-                if (dot > maxDot) {
-                    maxDot = dot;
-                    faceIndex = index;
-                }
-            });
-
-            const faceNumbers = [1, 2, 3, 4, 5, 6];
-            return faceNumbers[faceIndex];
-        };
-
-        // Alinea el dado para que quede perfectamente plano tras detenerse
-        const alignToNearestFace = () => {
-            const faceNormals = [
-                new THREE.Vector3(1, 0, 0),
-                new THREE.Vector3(-1, 0, 0),
-                new THREE.Vector3(0, 1, 0),
-                new THREE.Vector3(0, -1, 0),
-                new THREE.Vector3(0, 0, 1),
-                new THREE.Vector3(0, 0, -1)
-            ];
-
-            let maxDot = -Infinity;
-            let closestIndex = 0;
-            const floorNormal = new THREE.Vector3(0, -1, 0);
-
-            // Encuentra la cara del dado más cercana al plano del suelo y alinea el dado
-            faceNormals.forEach((normal, index) => {
-                const worldNormal = normal.clone().applyQuaternion(dice.quaternion);
-                const dot = worldNormal.dot(floorNormal);
-                if (dot > maxDot) {
-                    maxDot = dot;
-                    closestIndex = index;
-                }
-            });
-
-            // Euler para la rotación del dado
-            // Define la rotación objetivo según la cara más cercana y alinea el dado
-            const targetEuler = new THREE.Euler();
-            switch (closestIndex) {
-                case 0:
-                    targetEuler.set(0, 0, -Math.PI / 2);
-                    break;
-                case 1:
-                    targetEuler.set(0, 0, Math.PI / 2);
-                    break;
-                case 2:
-                    targetEuler.set(Math.PI, 0, 0);
-                    break;
-                case 3:
-                    targetEuler.set(0, 0, 0);
-                    break;
-                case 4:
-                    targetEuler.set(Math.PI / 2, 0, 0);
-                    break;
-                case 5:
-                    targetEuler.set(-Math.PI / 2, 0, 0);
-                    break;
-            }
-
-            // Aplica la rotación al dado usando quaternions para evitar problemas de gimbal lock
-            dice.quaternion.setFromEuler(targetEuler);
-            dice.position.y = -1.5;
-
-        };
-
-        // Posiciona el dado en el centro de la escena
-        dice.position.set(0, -1.5, 0);
-
-        // Ajusta la posición de la cámara para ver el dado
-        camera.position.set(0, 3, 5);
-        camera.lookAt(0, -1, 0);
-
-        // Variables para el control del lanzamiento
-        let isRolling = false;
-
-        // El botón y los gestos comparten la misma simulación.
-        bindThrow((forceX, forceY) => {
-            if (isRolling) return;
-            isRolling = true;
-            document.getElementById('dice-result').textContent = 'Resultado: —';
-
-                dice.position.set(0, -1.5, 0);
-            velocity.set(forceX, forceY + 6, Math.random() * 2 - 1);
-                angularVelocity.set(
-                    (Math.random() - 0.5) * 10,
-                    (Math.random() - 0.5) * 10,
-                    (Math.random() - 0.5) * 10
-                );
+        const simulation = createDie();
+        const { body } = simulation;
+        const target = new THREE.Quaternion();
+        let origin, unitsPerPixel, lastTime;
+        fitStage(stage, camera, renderer, aspect => {
+            const distance = Math.max(1, 0.58 / aspect);
+            camera.position.set(0, -0.8 + 5.5 * distance, 5.1 * distance);
+            camera.lookAt(0, -0.8, 0);
+            simulation.resize(aspect);
         });
 
-        // Bucle de animación: aplica física, mueve el dado y actualiza la sombra
-        function animate() {
-            requestAnimationFrame(animate);
-
-            if (!isRolling) {
-                renderer.render(scene, camera);
-                return;
+        bindThrow(gesture => {
+            if (simulation.rolling) return;
+            simulation.launch(gesture && {
+                vx: gesture.vx * unitsPerPixel,
+                vy: gesture.vy * unitsPerPixel
+            });
+            button.disabled = true;
+            status.textContent = 'Resultado: —';
+            lastTime = performance.now();
+        }, {
+            start() {
+                origin = body.position.clone();
+                const depth = -dice.position.clone().applyMatrix4(camera.matrixWorldInverse).z;
+                unitsPerPixel = 2 * depth * Math.tan(camera.fov * Math.PI / 360) / stage.clientHeight;
+            },
+            move(dx, dy) {
+                simulation.drag(origin, dx * unitsPerPixel, dy * unitsPerPixel);
+            },
+            cancel() {
+                body.position.copy(origin);
             }
-            const deltaTime = 0.016;
+        });
 
-            velocity.add(gravity.clone().multiplyScalar(deltaTime));
-            dice.position.add(velocity.clone().multiplyScalar(deltaTime));
-            dice.rotation.x += angularVelocity.x * deltaTime;
-            dice.rotation.y += angularVelocity.y * deltaTime;
-            dice.rotation.z += angularVelocity.z * deltaTime;
-
-            if (dice.position.y - 0.5 < floorPosition) {
-                dice.position.y = floorPosition + 0.5;
-                velocity.y *= -restitution;
-                velocity.multiplyScalar(damping);
-                angularVelocity.multiplyScalar(0.85);
-
-                if (velocity.length() < 0.5 && angularVelocity.length() < 0.5) {
-                    alignToNearestFace();
-                    angularVelocity.set(0, 0, 0);
-                    const result = getDiceFace();
-                    saveRollResult(result);
-                    document.getElementById('dice-result').textContent = 'Resultado: ' + result;
-                    isRolling = false;
+        function animate(time) {
+            requestAnimationFrame(animate);
+            if (simulation.rolling) {
+                const result = simulation.advance((time - lastTime) / 1000);
+                lastTime = time;
+                if (result !== undefined) {
+                    status.textContent = 'Resultado: ' + result;
+                    saveThrow('diceRollHistory', result);
+                    button.disabled = false;
                 }
             }
 
-            if (dice.position.x - 0.5 < -boundaryX || dice.position.x + 0.5 > boundaryX) {
-                velocity.x *= -restitution;
-                dice.position.x = THREE.MathUtils.clamp(dice.position.x, -boundaryX + 0.5, boundaryX - 0.5);
-            }
-
-            if (dice.position.z - 0.5 < -boundaryZ || dice.position.z + 0.5 > boundaryZ) {
-                velocity.z *= -restitution;
-                dice.position.z = THREE.MathUtils.clamp(dice.position.z, -boundaryZ + 0.5, boundaryZ - 0.5);
-            }
-
-            shadow.position.x = dice.position.x;
-            shadow.position.z = dice.position.z;
-            shadow.material.opacity = 0.6 * (1 - Math.min(1, dice.position.y / 5));
-
+            // Interpola entre pasos sin alterar el estado físico ni la cara de llegada.
+            dice.position.copy(body.previousPosition).lerp(body.position, simulation.alpha);
+            target.copy(body.quaternion);
+            dice.quaternion.copy(body.previousQuaternion).slerp(target, simulation.alpha);
+            const height = Math.max(0, dice.position.y - FLOOR - 0.5);
+            shadow.position.set(dice.position.x, FLOOR, dice.position.z);
+            shadow.material.opacity = 0.65 / (1 + height * 1.8);
+            shadow.scale.setScalar(1 + height * 0.22);
             renderer.render(scene, camera);
         }
-        animate();
-
-        // Ajusta la escena cuando cambia el tamaño de la ventana
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / Math.max(300, window.innerHeight - 310);
-            camera.updateProjectionMatrix();
-            boundaryX = Math.max(0.6, camera.aspect * 3);
-            renderer.setSize(window.innerWidth, Math.max(300, window.innerHeight - 310));
-        });
-
-        function saveRollResult(result) {
-            saveThrow('diceRollHistory', result);
-        }
+        requestAnimationFrame(animate);
     </script>
 </body>
-
 </html>
 
