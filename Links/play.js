@@ -13,6 +13,12 @@ function loadFace(url, label) {
   const texture = new THREE.CanvasTexture(canvas);
   const image = new Image();
   image.crossOrigin = 'anonymous';
+  // La demo dispone de una copia de las texturas fuera de Git.
+  image.onerror = () => {
+    image.onerror = null;
+    const file = new URL(url).pathname.split('/').pop();
+    image.src = 'https://oddslide.vercel.app/imagenes/' + file;
+  };
   image.onload = () => {
     ctx.clearRect(0, 0, 512, 512);
     ctx.drawImage(image, 0, 0, 512, 512);

@@ -6,6 +6,8 @@
 
 Aplicación web para lanzar un dado y una moneda en 3D y consultar los resultados anteriores. Proyecto original de Daniel Jan y Alex Martinez.
 
+[Abrir la demo en Vercel](https://oddslide.vercel.app/)
+
 ## Problema
 
 Un lanzamiento tiene que producir un resultado coherente con la orientación final del objeto. Si la interfaz genera otro valor por separado, la cara visible puede contradecir el historial.
