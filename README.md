@@ -6,7 +6,7 @@
 
 Aplicación web para lanzar un dado y una moneda en 3D y consultar los resultados anteriores. Proyecto original de Daniel Jan y Alex Martinez.
 
-[Abrir la demo en Vercel](https://djaan-oddslide.vercel.app/)
+**[→ Oddslide](https://djaan-oddslide.vercel.app/)**
 
 ## Problema
 

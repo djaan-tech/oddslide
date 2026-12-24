@@ -11,6 +11,13 @@ body { margin: 0; font-family: Poppins, sans-serif; color: #172f49; }
   z-index: 20;
 }
 .header img { height: 36px; width: auto; max-width: 24vw; display: block; object-fit: contain; }
+.header img.brand { width: clamp(110px, 11vw, 142px); height: auto; max-width: none; }
+.header > a { margin: 0 auto 0 18px; padding-left: 18px; border-left: 1px solid #123f6140; }
+@media (max-width: 600px) {
+  .header { flex-wrap: wrap; row-gap: 12px; padding-block: 12px; }
+  .header > a { margin: 0; padding: 0; border: 0; }
+  .header .navbar { flex-basis: 100%; justify-content: space-around; }
+}
 .navbar { display: flex; gap: clamp(.6rem, 3vw, 2rem); }
 .navbar a { font-size: clamp(.79rem, 3vw, 1.1rem); color: #123f61; text-decoration: none; }
 .navbar a:hover { text-decoration: underline; }

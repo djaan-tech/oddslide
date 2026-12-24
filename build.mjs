@@ -34,7 +34,7 @@ async function saveTexture(name) {
 }
 
 await mkdir('dist/imagenes', {recursive:true});
-for (const path of ['index.html', 'style.css', 'common.css', 'Links']) {
+for (const path of ['index.html', 'style.css', 'common.css', 'Links', 'isotipo.svg', 'djaan-tech.png']) {
   await cp(path, 'dist/' + path, {recursive:true});
 }
 // Sirve la física desde el mismo dominio, sin exponer node_modules.
