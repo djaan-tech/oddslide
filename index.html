@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Fuente Poppins para el diseño -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&amp;display=swap"
+        rel="stylesheet">
+    <!-- Iconos Boxicons -->
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <!-- Estilos principales -->
+    <link rel="stylesheet" href="style.css">
+    <title>Oddslide</title>
+    <link rel="stylesheet" href="./common.css">
+</head>
+
+<body>
+    
+    <header class="header">
+        <a href="./index.html"><img src="https://res.cloudinary.com/gljko2zb/image/upload/v1798113481/tech/oddslide/oddslide.png" alt="Oddslide"></a>
+        <nav class="navbar">
+            <a href="./Links/dice.html">Dado</a>
+            <a href="./Links/coin.html">Moneda</a>
+            <a href="./Links/history.html">Historial</a>
+        </nav>
+    </header>
+
+    <!-- Sección de bienvenida -->
+    <section id="intro">
+        <h1>Oddslide</h1>
+        <h2>Lanza un dado o una moneda en 3D</h2>
+    </section>
+
+    <!-- Tarjeta principal de presentación -->
+    <div class="card" id="main-card">
+        <div class="card-icon">
+            <i class='bx bx-dice-5'></i>
+            <i class="bx bx-coin"></i>
+        </div>
+        <h3>Web diseñada por Daniel Jan y Alex Martinez</h3>
+        <p>Web diseñada para lanzar un dado o una moneda obteniendo un resultado aleatoriamente.</p>
+    </div>
+
+    <!-- Contenedor de tarjetas de acceso rápido -->
+    <div class="cards-container">
+        <!-- Tarjeta para lanzar el dado -->
+        <div class="card">
+            <div class="card-icon">
+                <i class='bx bx-dice-5'></i>
+            </div>
+            <h3>Dado</h3>
+            <p>Experimenta el lanzamiento realista de un dado en 3D con simulación física.</p>
+            <a href="./Links/dice.html" class="card-button">Lanzar dado</a>
+        </div>
+        <!-- Tarjeta para lanzar la moneda -->
+        <div class="card">
+            <div class="card-icon">
+                <i class='bx bx-coin'></i>
+            </div>
+            <h3>Moneda</h3>
+            <p>Lanza la moneda y observa qué cara queda hacia arriba.</p>
+            <a href="./Links/coin.html" class="card-button">¿Cara o cruz?</a>
+        </div>
+        <!-- Tarjeta para ver el historial y estadísticas -->
+        <div class="card">
+            <div class="card-icon">
+                <i class='bx bx-stats'></i>
+            </div>
+            <h3>Historial</h3>
+            <p>Consulta los últimos lanzamientos guardados en este navegador.</p>
+            <a href="./Links/history.html" class="card-button">Ver historial</a>
+        </div>
+    </div>
+
+    <footer class="footer-content">&copy; 2025 Oddslide · Daniel Jan y Alex Martinez</footer>
+
+</body>
+
+</html>

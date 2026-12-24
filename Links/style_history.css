@@ -1,0 +1,125 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Poppins", sans-serif;
+  
+}
+
+
+body {
+  background-size: cover;
+  background-position: left;
+  width: 100vw;
+  overflow-x: hidden;
+  background-color: #f0f0f0;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 2rem auto;
+    padding: 20px;
+
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 2rem;
+    color: #2c3e50;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.history-table th,
+.history-table td {
+    padding: 15px 20px;
+    text-align: center;
+}
+
+.history-table thead tr {
+    background-color: #3498db;
+    color: white;
+    font-weight: 600;
+}
+
+.history-table tbody tr {
+    border-bottom: 1px solid #eee;
+}
+
+.history-table tbody tr:nth-of-type(even) {
+    background-color: #f9f9f9;
+}
+
+.history-table tbody tr:last-of-type {
+    border-bottom: 2px solid #3498db;
+}
+
+.history-table tbody tr:hover {
+    background-color: #f1f9ff;
+}
+
+.dice-icon {
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    background-color: #e74c3c;
+    border-radius: 5px;
+    color: white;
+    line-height: 30px;
+    font-weight: bold;
+    margin: 0 5px;
+}
+
+.empty-history {
+    text-align: center;
+    padding: 50px;
+    color: #7f8c8d;
+    font-size: 1.2rem;
+}
+
+#clear-history {
+    display: block;
+    text-align: center;
+    margin: 20px auto;
+    padding: 10px 20px;
+    background-color: #e74c3c;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+    transition: background-color 0.3s ease;
+}
+
+#clear-history:hover {
+    background-color: #c0392b;
+}
+
+/* Footer */
+.footer-content {
+    position: relative;
+    padding: 1rem;
+    text-align: center;
+    margin-top: 2rem;
+}
+
+/* Responsive*/
+@media (max-width: 768px) {
+    .history-table {
+        font-size: 14px;
+    }
+    h1{
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    .history-table th,
+    .history-table td {
+        padding: 10px 5px;
+    }
+}

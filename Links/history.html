@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial · Oddslide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style_history.css">
+    <link rel="stylesheet" href="../common.css">
+</head>
+
+<body>
+    <header class="header">
+        <a href="../index.html"><img src="https://res.cloudinary.com/gljko2zb/image/upload/v1798113481/tech/oddslide/oddslide.png" alt="Oddslide"></a>
+        <nav class="navbar">
+            <a href="./dice.html">Dado</a>
+            <a href="./coin.html">Moneda</a>
+            <a href="./history.html">Historial</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1>Historial de lanzamientos</h1>
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Fecha y Hora</th>
+                    <th>Resultado</th>
+                </tr>
+            </thead>
+            <tbody id="history-body">
+                <!-- Los registros se cargarán aquí -->
+            </tbody>
+        </table>
+        <div id="empty-message" class="empty-history" style="display: none;">
+            No hay registros de lanzamientos
+        </div>
+        <button id="clear-history" class="clear-history-btn">Limpiar historial</button>
+    </div>
+
+    <script>
+        // Espera a que el DOM esté cargado para manipular los elementos de la tabla
+        document.addEventListener('DOMContentLoaded', () => {
+            const historyBody = document.getElementById('history-body');
+            const emptyMessage = document.getElementById('empty-message');
+            
+            // 1. Verifica si el navegador soporta localStorage
+            if (typeof(Storage) === "undefined") {
+                emptyMessage.textContent = "Tu navegador no soporta almacenamiento local";
+                emptyMessage.style.display = 'block';
+                return;
+            }
+            
+            // 2. Intenta obtener los historiales de dado y moneda desde localStorage
+            let diceHistory = [];
+            let coinHistory = [];
+            try {
+                const storedDiceData = localStorage.getItem('diceRollHistory');
+                const storedCoinData = localStorage.getItem('coinFlipHistory');
+
+                if (storedDiceData) {
+                    diceHistory = JSON.parse(storedDiceData);
+                }
+                if (storedCoinData) {
+                    coinHistory = JSON.parse(storedCoinData);
+                }
+            } catch (e) {
+                console.error("Error al leer localStorage:", e);
+                emptyMessage.textContent = "Error al cargar el historial";
+                emptyMessage.style.display = 'block';
+                return;
+            }
+            
+            // 3. Combina ambos historiales y los ordena por fecha (id)
+            const combinedHistory = [...diceHistory, ...coinHistory].sort((a, b) => b.id - a.id);
+
+            // 4. Si no hay registros, muestra mensaje vacío. Si hay, los muestra en la tabla.
+            if (combinedHistory.length === 0) {
+                emptyMessage.style.display = 'block';
+            } else {
+                combinedHistory.forEach(entry => {
+                    const row = document.createElement('tr');
+                    
+                    const dateCell = document.createElement('td');
+                    dateCell.textContent = entry.date;
+                    
+                    const resultCell = document.createElement('td');
+                    resultCell.textContent = entry.result; // Puede ser número del dado o "CARA"/"CRUZ"
+                    
+                    row.appendChild(dateCell);
+                    row.appendChild(resultCell);
+                    historyBody.appendChild(row);
+                });
+            }
+        });
+
+        // Botón para limpiar el historial de lanzamientos
+        document.getElementById('clear-history').addEventListener('click', () => {
+            localStorage.removeItem('diceRollHistory');
+            localStorage.removeItem('coinFlipHistory');
+            location.reload();
+        });
+
+        </script>
+
+        <footer class="footer-content">&copy; 2025 Oddslide · Daniel Jan y Alex Martinez</footer>
+    
+</body>
+</html>

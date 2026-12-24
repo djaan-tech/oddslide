@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&amp;display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="style_dice.css">
+    <title>Dado · Oddslide</title>
+    <link rel="stylesheet" href="../common.css">
+</head>
+
+<body>
+
+    <header class="header">
+        <a href="../index.html"><img src="https://res.cloudinary.com/gljko2zb/image/upload/v1798113481/tech/oddslide/oddslide.png" alt="Oddslide"></a>
+        <nav class="navbar">
+            <a href="./dice.html">Dado</a>
+            <a href="./coin.html">Moneda</a>
+            <a href="./history.html">Historial</a>
+        </nav>
+    </header>
+
+    <section id="intro">
+        <h1>Dado</h1>
+        <p>Arrastra y suelta o pulsa el botón para lanzar.</p>
+        <button id="throw" type="button">Lanzar dado</button>
+    </section>
+    <script src="play.js"></script>
+
+    <!-- Div para mostrar el resultado del dado -->
+    <div id="dice-result" role="status">
+        Resultado: -
+    </div>
+
+    <script>
+        // Crea la escena, la cámara y el renderizador para el dado 3D
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / Math.max(300, window.innerHeight - 310), 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, Math.max(300, window.innerHeight - 310));
+        renderer.setClearColor(0xf0f0f0);
+        document.body.appendChild(renderer.domElement);
+
+        // Carga las texturas de las seis caras del dado
+        
+        const diceFaces = [
+            loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/diceOne.png', '1'),
+            loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/diceTwo.png', '2'),
+            loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/diceThree.png', '3'),
+            loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/diceFour.png', '4'),
+            loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/diceFive.png', '5'),
+            loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/diceSix.png', '6')
+        ];
+
+        // Crea los materiales para cada cara del dado
+        const materials = diceFaces.map(texture => {
+            return new THREE.MeshBasicMaterial({
+                map: texture,
+                transparent: true,
+                opacity: 1,
+                color: 0xFFFFFF,
+                side: THREE.DoubleSide
+            });
+        });
+
+        // Crea la geometría y el mesh del dado
+        const geometry = new THREE.BoxGeometry(1, 1, 1);
+        const dice = new THREE.Mesh(geometry, materials);
+        scene.add(dice);
+
+        // Crea un cubo interno blanco para dar opacidad y realismo
+        const innerCubeGeometry = new THREE.BoxGeometry(0.98, 0.98, 0.98);
+        const innerCubeMaterial = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.BackSide });
+        const innerCube = new THREE.Mesh(innerCubeGeometry, innerCubeMaterial);
+        dice.add(innerCube);
+
+        // Crea la sombra del dado usando un canvas
+        const shadowCanvas = document.createElement('canvas');
+        shadowCanvas.width = 256;
+        shadowCanvas.height = 256;
+        const ctx = shadowCanvas.getContext('2d');
+
+        const drawShadow = () => {
+            const gradient = ctx.createRadialGradient(
+                shadowCanvas.width / 2, shadowCanvas.height / 2, 0,
+                shadowCanvas.width / 2, shadowCanvas.height / 2, shadowCanvas.width / 2
+            );
+            gradient.addColorStop(0, 'rgba(0,0,0,0.8)');
+            gradient.addColorStop(1, 'rgba(0,0,0,0)');
+
+            ctx.clearRect(0, 0, shadowCanvas.width, shadowCanvas.height);
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, shadowCanvas.width, shadowCanvas.height);
+        };
+
+        drawShadow();
+        const shadowTexture = new THREE.CanvasTexture(shadowCanvas);
+
+        // Crea el mesh de la sombra y lo añade a la escena
+        const shadowGeometry = new THREE.CircleGeometry(1.25, 64);
+        const shadowMaterial = new THREE.MeshBasicMaterial({
+            map: shadowTexture,
+            transparent: true,
+            opacity: 0.6,
+            depthWrite: false
+        });
+        const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.y = -2;
+        scene.add(shadow);
+
+        // Añade luces a la escena
+        const ambientLight = new THREE.AmbientLight(0xFFFFFF, 0.5);
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xFFFFFF, 0.5);
+        directionalLight.position.set(0, 5, 5);
+        scene.add(directionalLight);
+
+        // Variables para la física del dado
+        const velocity = new THREE.Vector3();
+        const angularVelocity = new THREE.Vector3();
+        const gravity = new THREE.Vector3(0, -9.8, 0);
+        const damping = 0.95;
+        const restitution = 0.6;
+        const floorPosition = -2;
+        const boundaryZ = 1.8;
+        let boundaryX = Math.max(0.6, camera.aspect * 3);
+
+        // Función para obtener el número de la cara superior del dado
+        const getDiceFace = () => {
+            const upVector = new THREE.Vector3(0, 1, 0);
+            const diceFacesNormals = [
+                new THREE.Vector3(1, 0, 0),
+                new THREE.Vector3(-1, 0, 0),
+                new THREE.Vector3(0, 1, 0),
+                new THREE.Vector3(0, -1, 0),
+                new THREE.Vector3(0, 0, 1),
+                new THREE.Vector3(0, 0, -1)
+            ];
+
+            let maxDot = -Infinity;
+            let faceIndex = 2;
+
+            diceFacesNormals.forEach((normal, index) => {
+                const worldNormal = normal.clone().applyQuaternion(dice.quaternion).normalize();
+                const dot = worldNormal.dot(upVector);
+                if (dot > maxDot) {
+                    maxDot = dot;
+                    faceIndex = index;
+                }
+            });
+
+            const faceNumbers = [1, 2, 3, 4, 5, 6];
+            return faceNumbers[faceIndex];
+        };
+
+        // Alinea el dado para que quede perfectamente plano tras detenerse
+        const alignToNearestFace = () => {
+            const faceNormals = [
+                new THREE.Vector3(1, 0, 0),
+                new THREE.Vector3(-1, 0, 0),
+                new THREE.Vector3(0, 1, 0),
+                new THREE.Vector3(0, -1, 0),
+                new THREE.Vector3(0, 0, 1),
+                new THREE.Vector3(0, 0, -1)
+            ];
+
+            let maxDot = -Infinity;
+            let closestIndex = 0;
+            const floorNormal = new THREE.Vector3(0, -1, 0);
+
+            // Encuentra la cara del dado más cercana al plano del suelo y alinea el dado
+            faceNormals.forEach((normal, index) => {
+                const worldNormal = normal.clone().applyQuaternion(dice.quaternion);
+                const dot = worldNormal.dot(floorNormal);
+                if (dot > maxDot) {
+                    maxDot = dot;
+                    closestIndex = index;
+                }
+            });
+
+            // Euler para la rotación del dado
+            // Define la rotación objetivo según la cara más cercana y alinea el dado
+            const targetEuler = new THREE.Euler();
+            switch (closestIndex) {
+                case 0:
+                    targetEuler.set(0, 0, -Math.PI / 2);
+                    break;
+                case 1:
+                    targetEuler.set(0, 0, Math.PI / 2);
+                    break;
+                case 2:
+                    targetEuler.set(Math.PI, 0, 0);
+                    break;
+                case 3:
+                    targetEuler.set(0, 0, 0);
+                    break;
+                case 4:
+                    targetEuler.set(Math.PI / 2, 0, 0);
+                    break;
+                case 5:
+                    targetEuler.set(-Math.PI / 2, 0, 0);
+                    break;
+            }
+
+            // Aplica la rotación al dado usando quaternions para evitar problemas de gimbal lock
+            dice.quaternion.setFromEuler(targetEuler);
+            dice.position.y = -1.5;
+
+        };
+
+        // Posiciona el dado en el centro de la escena
+        dice.position.set(0, -1.5, 0);
+
+        // Ajusta la posición de la cámara para ver el dado
+        camera.position.set(0, 3, 5);
+        camera.lookAt(0, -1, 0);
+
+        // Variables para el control del lanzamiento
+        let isRolling = false;
+
+        // El botón y los gestos comparten la misma simulación.
+        bindThrow((forceX, forceY) => {
+            if (isRolling) return;
+            isRolling = true;
+            document.getElementById('dice-result').textContent = 'Resultado: —';
+
+                dice.position.set(0, -1.5, 0);
+            velocity.set(forceX, forceY + 6, Math.random() * 2 - 1);
+                angularVelocity.set(
+                    (Math.random() - 0.5) * 10,
+                    (Math.random() - 0.5) * 10,
+                    (Math.random() - 0.5) * 10
+                );
+        });
+
+        // Bucle de animación: aplica física, mueve el dado y actualiza la sombra
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (!isRolling) {
+                renderer.render(scene, camera);
+                return;
+            }
+            const deltaTime = 0.016;
+
+            velocity.add(gravity.clone().multiplyScalar(deltaTime));
+            dice.position.add(velocity.clone().multiplyScalar(deltaTime));
+            dice.rotation.x += angularVelocity.x * deltaTime;
+            dice.rotation.y += angularVelocity.y * deltaTime;
+            dice.rotation.z += angularVelocity.z * deltaTime;
+
+            if (dice.position.y - 0.5 < floorPosition) {
+                dice.position.y = floorPosition + 0.5;
+                velocity.y *= -restitution;
+                velocity.multiplyScalar(damping);
+                angularVelocity.multiplyScalar(0.85);
+
+                if (velocity.length() < 0.5 && angularVelocity.length() < 0.5) {
+                    alignToNearestFace();
+                    angularVelocity.set(0, 0, 0);
+                    const result = getDiceFace();
+                    saveRollResult(result);
+                    document.getElementById('dice-result').textContent = 'Resultado: ' + result;
+                    isRolling = false;
+                }
+            }
+
+            if (dice.position.x - 0.5 < -boundaryX || dice.position.x + 0.5 > boundaryX) {
+                velocity.x *= -restitution;
+                dice.position.x = THREE.MathUtils.clamp(dice.position.x, -boundaryX + 0.5, boundaryX - 0.5);
+            }
+
+            if (dice.position.z - 0.5 < -boundaryZ || dice.position.z + 0.5 > boundaryZ) {
+                velocity.z *= -restitution;
+                dice.position.z = THREE.MathUtils.clamp(dice.position.z, -boundaryZ + 0.5, boundaryZ - 0.5);
+            }
+
+            shadow.position.x = dice.position.x;
+            shadow.position.z = dice.position.z;
+            shadow.material.opacity = 0.6 * (1 - Math.min(1, dice.position.y / 5));
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Ajusta la escena cuando cambia el tamaño de la ventana
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / Math.max(300, window.innerHeight - 310);
+            camera.updateProjectionMatrix();
+            boundaryX = Math.max(0.6, camera.aspect * 3);
+            renderer.setSize(window.innerWidth, Math.max(300, window.innerHeight - 310));
+        });
+
+        function saveRollResult(result) {
+            saveThrow('diceRollHistory', result);
+        }
+    </script>
+</body>
+
+</html>
+

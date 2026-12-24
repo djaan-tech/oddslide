@@ -1,0 +1,39 @@
+<!-- Pendiente de validar en Cloudinary ![Oddslide](https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/oddslide-ascii.png) -->
+
+# Oddslide
+
+**HTML · CSS · JavaScript · Three.js · WebGL · localStorage**
+
+Aplicación web para lanzar un dado y una moneda en 3D y consultar los resultados anteriores. Proyecto original de Daniel Jan y Alex Martinez.
+
+## Problema
+
+Un lanzamiento tiene que producir un resultado coherente con la orientación final del objeto. Si la interfaz genera otro valor por separado, la cara visible puede contradecir el historial.
+
+## Solución
+
+Three.js dibuja un cubo con seis texturas y un cilindro con dos caras. Al soltar el objeto, el desplazamiento del puntero aporta parte del impulso. La simulación aplica gravedad, rebotes y amortiguación. Cuando termina, compara las normales de las caras con la vertical para identificar la que ha quedado arriba.
+
+La misma lectura actualiza el texto del resultado y el historial de ese navegador. Si una textura remota no carga, una etiqueta identifica la cara.
+
+## Resultado
+
+Se puede lanzar con el ratón, el dedo o el botón de la escena. El historial combina hasta 50 resultados por objeto, ordenados del más reciente al más antiguo. Abrir la escena no añade tiradas. El botón de limpieza borra ambos historiales.
+
+## Instalación técnica
+
+Desde la raíz, ejecuta con Python 3:
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Abre [Oddslide en local](http://127.0.0.1:8000/) con WebGL activo y conexión a Internet para cargar Three.js y los recursos remotos. En Vercel selecciona el proyecto estático sin framework, con la raíz del repositorio como directorio y sin compilación.
+
+Ejecuta `node --test` con Node.js 22 o superior para comprobar las rutas internas, las referencias a texturas y la conservación del historial. Para verificar la escena, lanza cada objeto, comprueba el resultado en el historial y limpia la tabla.
+
+## Enlaces
+
+- [Escena del dado](Links/dice.html)
+- [Escena de la moneda](Links/coin.html)
+- [Historial](Links/history.html)
