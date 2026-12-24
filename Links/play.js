@@ -17,7 +17,9 @@ function loadFace(url, label) {
   image.onerror = () => {
     image.onerror = null;
     const file = new URL(url).pathname.split('/').pop();
-    image.src = 'https://oddslide.vercel.app/imagenes/' + file;
+    image.src = location.hostname.endsWith('.vercel.app')
+      ? '/imagenes/' + file
+      : 'https://oddslide.vercel.app/imagenes/' + file;
   };
   image.onload = () => {
     ctx.clearRect(0, 0, 512, 512);

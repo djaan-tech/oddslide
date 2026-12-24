@@ -30,7 +30,9 @@ Desde la raíz, ejecuta con Python 3:
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Abre [Oddslide en local](http://127.0.0.1:8000/) con WebGL activo y conexión a Internet para cargar Three.js y los recursos remotos. En Vercel selecciona el proyecto estático sin framework, con la raíz del repositorio como directorio y sin compilación.
+Abre [Oddslide en local](http://127.0.0.1:8000/) con WebGL activo y conexión a Internet para cargar Three.js y los recursos remotos.
+
+Vercel ejecuta las pruebas y genera `dist/` con `node build.mjs`. Cada compilación recupera las ocho texturas desde Cloudinary o, si aún faltan, desde la última versión publicada de Oddslide. Si ninguna fuente entrega un PNG válido, la compilación falla antes de sustituir la versión pública. Mantén el dominio actual hasta completar la migración a Cloudinary.
 
 Ejecuta `node --test` con Node.js 22 o superior para comprobar las rutas internas, las referencias a texturas y la conservación del historial. Para verificar la escena, lanza cada objeto, comprueba el resultado en el historial y limpia la tabla.
 

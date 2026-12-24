@@ -1,0 +1,4 @@
+{
+  "buildCommand": "node --test && node build.mjs",
+  "outputDirectory": "dist"
+}
