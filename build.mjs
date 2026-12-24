@@ -41,6 +41,8 @@ for (const path of ['index.html', 'style.css', 'common.css', 'Links']) {
 await mkdir('dist/vendor', {recursive:true});
 await cp('node_modules/cannon-es/dist/cannon-es.js', 'dist/vendor/cannon-es.js');
 await cp('node_modules/cannon-es/LICENSE', 'dist/vendor/cannon-es.LICENSE');
-const dice = await readFile('Links/dice.html', 'utf8');
-await writeFile('dist/Links/dice.html', dice.replace('../node_modules/cannon-es/dist/', '../vendor/'));
+for (const name of ['dice', 'coin']) {
+  const page = await readFile('Links/' + name + '.html', 'utf8');
+  await writeFile('dist/Links/' + name + '.html', page.replace('../node_modules/cannon-es/dist/', '../vendor/'));
+}
 await Promise.all(names.map(saveTexture));

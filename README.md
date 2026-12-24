@@ -14,9 +14,9 @@ Un lanzamiento tiene que producir un resultado coherente con la orientación fin
 
 ## Solución
 
-Three.js dibuja un cubo con seis texturas y un cilindro con dos caras. El dado sigue el gesto y se suelta desde su posición actual. La velocidad y la dirección del tramo final del gesto determinan el impulso y el giro. Si mantienes quieto el puntero antes de soltar, el dado cae por gravedad. También puedes pulsar el botón para obtener un lanzamiento aleatorio.
+Three.js dibuja un cubo con seis texturas y un cilindro con dos caras. Ambos siguen el gesto y se sueltan desde su posición actual. La velocidad y la dirección del tramo final del gesto determinan el impulso y el giro. Si mantienes quieto el puntero antes de soltar, el objeto cae por gravedad. También puedes pulsar el botón para obtener un lanzamiento aleatorio.
 
-El motor cannon-es calcula el contacto del cubo con el suelo y los bordes en pasos de 1/180 de segundo. Three.js interpola las posiciones y orientaciones para la frecuencia de cada pantalla. Al detenerse, se compara la normal de cada cara con la vertical para identificar el resultado.
+El motor cannon-es calcula los contactos en pasos de 1/180 de segundo. La moneda tiene la inercia de un disco macizo y puede rebotar de canto o balancearse al caer. En los límites de la pantalla se reserva espacio para que pueda tumbarse. Three.js interpola las posiciones y orientaciones para la frecuencia de cada pantalla. Al detenerse, se compara la normal de cada cara con la vertical para identificar el resultado.
 
 La misma lectura actualiza el texto del resultado y el historial de ese navegador. Si una textura remota no carga, una etiqueta identifica la cara.
 

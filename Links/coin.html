@@ -8,8 +8,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link rel="stylesheet" href="style_coin.css">
+    <script type="importmap">
+        {"imports":{"cannon-es":"../node_modules/cannon-es/dist/cannon-es.js"}}
+    </script>
     <title>Moneda · Oddslide</title>
-    
     <link rel="stylesheet" href="../common.css">
 </head>
 
@@ -33,221 +35,44 @@
     <div id="coin-result" role="status">Resultado: —</div>
     <div id="coin-container" class="stage"></div>
 
-<script>
-    // Configuración inicial del tamaño
-    const container = document.getElementById('coin-container');
-    
-    // Escena, cámara y renderizador
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
-    camera.position.set(0, 4, 5);
-    camera.lookAt(0, -0.5, 0);
-    
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setClearColor(0xf0f0f0);
-    container.appendChild(renderer.domElement);
+    <script type="module">
+        import {createCoin, RADIUS, THICKNESS} from './coin-physics.mjs';
+        import {FLOOR} from './table.mjs';
 
-    // Carga las texturas de las dos caras de la moneda
-    
-    const coinFaces = [
-        loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/cara.png', 'Cara'), // cara arriba
-        loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/cruz.png', 'Cruz')  // cruz abajo
-    ];
+        const stage = document.getElementById('coin-container');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setClearColor(0xf0f0f0);
+        stage.appendChild(renderer.domElement);
 
-    // Material para la cara superior de la moneda
-    const frontMaterial = new THREE.MeshStandardMaterial({
-        map: coinFaces[0],
-        roughness: 0.2,
-        metalness: 0.6,
-        side: THREE.DoubleSide,
-        transparent: true,
-        alphaTest: 0.1
-    });
-    
-    // Material para la cara inferior de la moneda
-    const backMaterial = new THREE.MeshStandardMaterial({
-        map: coinFaces[1],
-        roughness: 0.2,
-        metalness: 0.6,
-        side: THREE.DoubleSide,
-        transparent: true,
-        alphaTest: 0.1
-    });
-
-    // Crea la geometría y el mesh de la moneda, con materiales para el lateral y las dos caras
-    const coinGeometry = new THREE.CylinderGeometry(0.8, 0.8, 0.08, 64);
-    const coin = new THREE.Mesh(coinGeometry, [
-        new THREE.MeshStandardMaterial({ 
-            color: 0xbfa76f,
-            roughness: 0.3,
-            metalness: 0.8
-        }),
-        frontMaterial,
-        backMaterial
-    ]);
-    coin.castShadow = true;
-    scene.add(coin);
-
-    // Crea la sombra de la moneda
-    const shadowGeometry = new THREE.CircleGeometry(1.2, 64);
-    const shadowMaterial = new THREE.ShadowMaterial({ 
-        color: 0x000000,
-        opacity: 0.3,
-        transparent: true
-    });
-    const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = -1.5;
-    shadow.receiveShadow = true;
-    scene.add(shadow);
-
-    // Añade luces a la escena para iluminar la moneda
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
-    scene.add(ambientLight);
-
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.7);
-    directionalLight.position.set(3, 10, 5);
-    directionalLight.castShadow = true;
-    scene.add(directionalLight);
-
-    const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.4);
-    directionalLight2.position.set(-3, 5, 2);
-    scene.add(directionalLight2);
-
-    // Variables para la física de la moneda
-    const velocity = new THREE.Vector3();
-    const angularVelocity = new THREE.Vector3();
-    const gravity = new THREE.Vector3(0, -20, 0);
-    const damping = 0.985;
-    const angularDamping = 0.96;
-    const restitution = 0.3;
-    const floorPosition = -1.5;
-    
-    // Límites del área de movimiento de la moneda
-    let boundaryX;
-    const boundaryZ = 1.6;
-    
-    let isRolling = false;
-
-    // Determina qué cara de la moneda está hacia arriba tras el lanzamiento
-    const getCoinFace = () => {
-        const upVector = new THREE.Vector3(0, 1, 0);
-        const frontNormal = new THREE.Vector3(0, 1, 0);
-        const worldFrontNormal = frontNormal.clone().applyQuaternion(coin.quaternion).normalize();
-        const dot = worldFrontNormal.dot(upVector);
-        return dot > 0 ? "Cara" : "Cruz";
-    };
-
-    // Coloca la moneda perfectamente plana tras detenerse y muestra el resultado
-    const setCoinFlat = () => {
-        const result = getCoinFace();
-        coin.position.y = floorPosition + 0.04;
-        if (result === "Cara") {
-            coin.rotation.set(0, coin.rotation.y, 0);
-        } else {
-            coin.rotation.set(Math.PI, coin.rotation.y, 0);
-        }
-        shadow.position.x = coin.position.x;
-        shadow.position.z = coin.position.z;
-        shadow.material.opacity = 0.5;
-        shadow.scale.set(1, 1, 1);
-        document.getElementById('coin-result').textContent = `Resultado: ${result}`;
-        saveRollResult(result);
-    };
-
-    // Inicializa la posición y rotación de la moneda antes de lanzar
-    function resetCoin() {
-        coin.position.set(0, 0, 0);
-        const initialAngle = Math.PI/4 + (Math.random() - 0.5) * Math.PI/6;
-        coin.rotation.set(
-            initialAngle,
-            Math.random() * Math.PI * 2,
-            (Math.random() - 0.5) * 0.2
-        );
-        velocity.set(0, 0, 0);
-        angularVelocity.set(0, 0, 0);
-    }
-    resetCoin();
-
-    // El botón y los gestos comparten la misma simulación.
-        bindThrow(gesture => {
-            if (isRolling) return;
-            const forceX = 2 * Math.tanh((gesture?.vx || 0) / 850);
-            const forceY = 2 * Math.tanh((gesture?.vy || 0) / 850);
-            isRolling = true;
-            document.getElementById('throw').disabled = true;
-            document.getElementById('coin-result').textContent = 'Resultado: —';
-            resetCoin();
-            velocity.set(
-                forceX,
-                forceY + 10 + Math.random() * 2,
-                (Math.random() - 0.5) * 3
-            );
-            angularVelocity.set(
-                (Math.random() + 5) * 20,
-                (Math.random() - 0.5) * 2,
-                (Math.random() - 0.5) * 5
-            );
+        const coinFaces = [
+            loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/cara.png', 'Cara'),
+            loadFace('https://res.cloudinary.com/gljko2zb/image/upload/tech/oddslide/cruz.png', 'Cruz')
+        ];
+        const faces = coinFaces.map(map => new THREE.MeshStandardMaterial({
+            map, roughness: 0.68, metalness: 0.33, alphaTest: 0.1
+        }));
+        const rim = new THREE.MeshStandardMaterial({
+            color: 0xbfa76f, roughness: 0.34, metalness: 0.5
         });
+        // Three.js y cannon-es comparten el eje Y local. Cara corresponde a la tapa +Y.
+        const coin = new THREE.Mesh(
+            new THREE.CylinderGeometry(RADIUS, RADIUS, THICKNESS, 64),
+            [rim, ...faces]
+        );
+        scene.add(coin);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.58));
+        const key = new THREE.DirectionalLight(0xffffff, 0.63);
+        key.position.set(3, 10, 5);
+        const fill = new THREE.DirectionalLight(0xffffff, 0.28);
+        fill.position.set(-3, 5, -2);
+        scene.add(key, fill);
 
-        // Bucle de animación: aplica física, mueve la moneda y actualiza la sombra
-    const deltaTime = 1 / 120;
-    let lastTime = performance.now(), pending = 0;
-    function animate(time) {
-        requestAnimationFrame(animate);
-        pending = isRolling ? pending + Math.max(0, Math.min((time - lastTime) / 1000, 0.25)) : 0;
-        lastTime = time;
-        while (isRolling && pending >= deltaTime) {
-            pending -= deltaTime;
-            velocity.addScaledVector(gravity, deltaTime);
-            velocity.multiplyScalar(damping ** (60 * deltaTime));
-            angularVelocity.multiplyScalar(angularDamping ** (60 * deltaTime));
-            coin.position.addScaledVector(velocity, deltaTime);
-            coin.rotation.x += angularVelocity.x * deltaTime;
-            coin.rotation.y += angularVelocity.y * deltaTime;
-            coin.rotation.z += angularVelocity.z * deltaTime;
-
-            if (coin.position.y - 0.04 < floorPosition) {
-                coin.position.y = floorPosition + 0.04;
-                velocity.y *= -restitution;
-                velocity.x *= 0.7;
-                velocity.z *= 0.7;
-                angularVelocity.multiplyScalar(0.6);
-                if (velocity.length() < 0.4 && angularVelocity.length() < 0.2) {
-                    isRolling = false;
-                    document.getElementById('throw').disabled = false;
-                    setCoinFlat();
-                }
-            }
-
-            if (Math.abs(coin.position.x) > boundaryX - 0.8) {
-                velocity.x *= -0.7;
-                coin.position.x = THREE.MathUtils.clamp(coin.position.x, -boundaryX + 0.8, boundaryX - 0.8);
-            }
-
-            if (Math.abs(coin.position.z) > boundaryZ - 0.8) {
-                velocity.z *= -0.7;
-                coin.position.z = THREE.MathUtils.clamp(coin.position.z, -boundaryZ + 0.8, boundaryZ - 0.8);
-            }
-        }
-
-        shadow.position.x = coin.position.x;
-        shadow.position.z = coin.position.z;
-        const shadowIntensity = 1 - Math.min(1, (coin.position.y - floorPosition) / 5);
-        shadow.material.opacity = 0.5 * shadowIntensity;
-        shadow.scale.set(1 + shadowIntensity * 0.3, 1, 1 + shadowIntensity * 0.3);
-
-        renderer.render(scene, camera);
-    }
-    fitStage(container, camera, renderer, aspect => {
-        boundaryX = Math.max(0.85, aspect * 3);
-        coin.position.x = THREE.MathUtils.clamp(coin.position.x, -boundaryX + .8, boundaryX - .8);
-    });
-    requestAnimationFrame(animate);
-
-    function saveRollResult(result) {
-            saveThrow('coinFlipHistory', result);
-        }
+        playScene({
+            stage, scene, camera, renderer, mesh: coin, simulation: createCoin(),
+            floor: FLOOR, restHeight: THICKNESS / 2, historyKey: 'coinFlipHistory'
+        });
     </script>
 </body>
 </html>
